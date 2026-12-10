@@ -22,7 +22,12 @@ button:focus-visible,a:focus-visible{outline:2px solid #234da0;outline-offset:2p
 nav{grid-column:1/-1;position:static}
 main{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-@media(max-width:610px){main{display:block}aside{position:static;margin:16px 0}}
+@media(max-width:610px){
+  main{display:block}
+  aside{position:sticky;top:0;z-index:2;margin:12px 0 16px;padding:6px 0;background:#f6f7fb}
+  #selection{margin:0 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  aside p:last-child{margin:4px 0 0;font-size:.85rem}
+}
 </style>
 </head>
 <body>
