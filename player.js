@@ -3,6 +3,8 @@ const issues = document.querySelector('#issues');
 const heading = document.querySelector('#episode-title');
 let player = document.querySelector('iframe');
 let youtubePlayer;
+let readyPlayer;
+let activeEnd;
 const original = document.querySelector('#original');
 const selection = document.querySelector('#selection');
 let episode;
@@ -23,6 +25,7 @@ function replacePlayer(src) {
   player = frame;
   youtubePlayer?.destroy();
   youtubePlayer = undefined;
+  readyPlayer = undefined;
   if (!src) return;
 
   youtubeAPI.then(YT => {
@@ -35,10 +38,23 @@ function replacePlayer(src) {
       else target.setOption('captions', 'track', {});
     }
     youtubePlayer = new YT.Player(frame, {
-      events: { onReady: disableInitialCaptions, onApiChange: disableInitialCaptions },
+      events: {
+        onReady(event) {
+          if (player !== frame) return;
+          readyPlayer = event.target;
+          disableInitialCaptions(event);
+        },
+        onApiChange: disableInitialCaptions,
+      },
     });
   });
 }
+
+setInterval(() => {
+  if (readyPlayer?.getPlayerState() === 1 && readyPlayer.getCurrentTime() >= activeEnd) {
+    readyPlayer.pauseVideo();
+  }
+}, 120);
 
 function formatTime(seconds) {
   const parts = new Date(seconds * 1000).toISOString().slice(11, 19);
@@ -76,11 +92,16 @@ function selectIssue(item, issue, end) {
     rel: '0',
     playsinline: '1',
     start: String(issue.start),
-    end: String(end),
   });
   selection.textContent = issue.title;
   original.href = 'https://www.youtube.com/watch?v=' + episode.videoId + '&t=' + issue.start + 's';
-  replacePlayer('https://www.youtube.com/embed/' + episode.videoId + '?' + params);
+  activeEnd = end;
+  if (readyPlayer?.getVideoData()?.video_id === episode.videoId) {
+    readyPlayer.seekTo(issue.start, true);
+    readyPlayer.playVideo();
+  } else {
+    replacePlayer('https://www.youtube.com/embed/' + episode.videoId + '?' + params);
+  }
 }
 
 function showEpisode(next, dateButton) {
