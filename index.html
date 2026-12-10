@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>뉴스공장 날짜별 다시보기</title>
+<style>
+:root{font:16px/1.55 system-ui,sans-serif;color:#182137;background:#f6f7fb}
+body{margin:24px auto;max-width:1440px;padding:0 20px}
+h1{font-size:1.55rem}h2{font-size:1rem;margin:0 0 .6rem}h3{font-size:1rem;margin:1.1rem 0 .35rem}
+main{display:grid;grid-template-columns:155px minmax(0,3fr) minmax(0,2fr);gap:20px;align-items:start}
+nav,aside{position:sticky;top:12px}
+iframe{display:block;width:100%;aspect-ratio:16/9;border:0;background:#141a28}
+button{width:100%;text-align:left;margin:3px 0;padding:8px 10px;border:1px solid #ccd2df;background:#fff;color:inherit;border-radius:6px;cursor:pointer;font:inherit}
+button[aria-current=true],button[aria-expanded=true]{background:#dce8ff;border-color:#8ba6dc}
+button:focus-visible,a:focus-visible{outline:2px solid #234da0;outline-offset:2px}
+.range{display:block;color:#455475;font-size:.8rem;font-variant-numeric:tabular-nums}
+.summary{margin:2px 0 10px;padding:6px 10px 8px;border-left:2px solid #8ba6dc;font-size:.925rem}
+#selection{margin:0 0 8px;font-weight:600}a{color:#234da0}
+@media(max-width:860px){main{grid-template-columns:1fr 1fr}nav{position:static;grid-column:1/-1}#dates{display:flex;gap:8px;flex-wrap:wrap}#dates button{width:auto}}
+@media(max-width:610px){main{display:block}aside{position:static;margin:16px 0}}
+</style>
+</head>
+<body>
+<h1>뉴스공장 날짜별 다시보기</h1>
+<main>
+  <nav aria-label="방송 날짜"><h2>방송 날짜</h2><div id="dates"></div></nav>
+  <aside aria-label="영상 재생">
+    <p id="selection" aria-live="polite">재생할 이슈를 선택하세요.</p>
+    <iframe title="유튜브 재생기" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <p><a id="original" target="_blank" rel="noopener" hidden>유튜브에서 열기</a></p>
+  </aside>
+  <section aria-labelledby="episode-title"><h2 id="episode-title"></h2><div id="issues"></div></section>
+</main>
+<script src="./player.js" defer></script>
+</body>
+</html>
+

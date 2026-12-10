@@ -1,0 +1,105 @@
+const dates = document.querySelector('#dates');
+const issues = document.querySelector('#issues');
+const heading = document.querySelector('#episode-title');
+const player = document.querySelector('iframe');
+const original = document.querySelector('#original');
+const selection = document.querySelector('#selection');
+let episode;
+let expanded;
+
+function formatTime(seconds) {
+  const parts = new Date(seconds * 1000).toISOString().slice(11, 19);
+  return seconds < 3600 ? parts.slice(3) : parts;
+}
+
+function makeButton(label) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = label;
+  return button;
+}
+
+function setExpanded(item, value) {
+  item.button.setAttribute('aria-expanded', String(value));
+  item.summary.hidden = !value;
+}
+
+function selectIssue(item, issue, end) {
+  if (expanded === item) {
+    setExpanded(item, false);
+    expanded = undefined;
+    return;
+  }
+  if (expanded) setExpanded(expanded, false);
+  expanded = item;
+  setExpanded(item, true);
+
+  const params = new URLSearchParams({
+    autoplay: '1',
+    controls: '0',
+    rel: '0',
+    playsinline: '1',
+    start: String(issue.start),
+    end: String(end),
+  });
+  selection.textContent = issue.title;
+  original.href = 'https://www.youtube.com/watch?v=' + episode.videoId + '&t=' + issue.start + 's';
+  player.src = 'https://www.youtube.com/embed/' + episode.videoId + '?' + params;
+}
+
+function showEpisode(next, dateButton) {
+  episode = next;
+  expanded = undefined;
+  player.removeAttribute('src');
+  original.href = 'https://www.youtube.com/watch?v=' + episode.videoId;
+  original.hidden = false;
+  selection.textContent = '재생할 이슈를 선택하세요.';
+  dates.querySelector('[aria-current]')?.removeAttribute('aria-current');
+  dateButton.setAttribute('aria-current', 'true');
+  heading.textContent = episode.date.replaceAll('-', '.') + ' 방송';
+  issues.replaceChildren();
+
+  const allIssues = episode.chapters.flatMap(chapter => chapter.issues);
+  let index = 0;
+  for (const chapter of episode.chapters) {
+    const title = document.createElement('h3');
+    title.textContent = chapter.title;
+    issues.append(title);
+    for (const issue of chapter.issues) {
+      const end = allIssues[index + 1]?.start ?? episode.duration;
+      const button = makeButton(issue.title);
+      const range = document.createElement('span');
+      range.className = 'range';
+      range.textContent = formatTime(issue.start) + '–' + formatTime(end);
+      button.prepend(range);
+
+      const summary = document.createElement('p');
+      summary.className = 'summary';
+      summary.id = 'issue-' + index++;
+      summary.textContent = issue.summary;
+      button.setAttribute('aria-controls', summary.id);
+      const item = { button, summary };
+      setExpanded(item, false);
+      button.addEventListener('click', () => selectIssue(item, issue, end));
+      issues.append(button, summary);
+    }
+  }
+}
+
+async function loadEpisodes() {
+  const response = await fetch('./episodes.json');
+  if (!response.ok) throw new Error('Could not load episodes');
+  const episodes = await response.json();
+  for (const entry of episodes) {
+    const button = makeButton(entry.date.replaceAll('-', '.'));
+    button.addEventListener('click', () => showEpisode(entry, button));
+    dates.append(button);
+    if (!episode) showEpisode(entry, button);
+  }
+  if (!episode) selection.textContent = '정리된 방송이 없습니다.';
+}
+
+loadEpisodes().catch(() => {
+  selection.textContent = '방송 목록을 불러오지 못했습니다. 페이지를 새로고침하세요.';
+});
+
