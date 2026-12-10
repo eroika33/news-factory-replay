@@ -1,4 +1,4 @@
-const dates = document.querySelector('#dates');
+const dates = document.querySelector('#broadcast-date');
 const issues = document.querySelector('#issues');
 const heading = document.querySelector('#episode-title');
 let player = document.querySelector('iframe');
@@ -115,15 +115,14 @@ function selectIssue(item, issue, end) {
   }
 }
 
-function showEpisode(next, dateButton) {
+function showEpisode(next) {
   episode = next;
   expanded = undefined;
   replacePlayer();
   original.href = 'https://www.youtube.com/watch?v=' + episode.videoId;
   original.hidden = false;
   selection.textContent = '재생할 이슈를 선택하세요.';
-  dates.querySelector('[aria-current]')?.removeAttribute('aria-current');
-  dateButton.setAttribute('aria-current', 'true');
+  dates.value = episode.date;
   heading.textContent = episode.date.replaceAll('-', '.') + ' 방송';
   issues.replaceChildren();
 
@@ -159,12 +158,15 @@ async function loadEpisodes() {
   if (!response.ok) throw new Error('Could not load episodes');
   const episodes = await response.json();
   for (const entry of episodes) {
-    const button = makeButton(entry.date.replaceAll('-', '.'));
-    button.addEventListener('click', () => showEpisode(entry, button));
-    dates.append(button);
-    if (!episode) showEpisode(entry, button);
+    dates.add(new Option(entry.date.replaceAll('-', '.'), entry.date));
   }
-  if (!episode) selection.textContent = '정리된 방송이 없습니다.';
+  if (!episodes.length) {
+    selection.textContent = '정리된 방송이 없습니다.';
+    return;
+  }
+  dates.disabled = false;
+  dates.addEventListener('change', () => showEpisode(episodes[dates.selectedIndex]));
+  showEpisode(episodes[0]);
 }
 
 loadEpisodes().catch(() => {
