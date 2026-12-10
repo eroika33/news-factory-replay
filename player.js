@@ -5,6 +5,7 @@ let player = document.querySelector('iframe');
 let youtubePlayer;
 let readyPlayer;
 let activeEnd;
+let captionsOffUntil = 0;
 const original = document.querySelector('#original');
 const selection = document.querySelector('#selection');
 let episode;
@@ -30,12 +31,9 @@ function replacePlayer(src) {
 
   youtubeAPI.then(YT => {
     if (player !== frame) return;
-    let captionsDisabled = false;
     function disableInitialCaptions({ target }) {
-      if (captionsDisabled || !target.getOptions?.().includes('captions')) return;
-      captionsDisabled = true;
-      if (typeof target.unloadModule === 'function') target.unloadModule('captions');
-      else target.setOption('captions', 'track', {});
+      if (Date.now() > captionsOffUntil) return;
+      disableCaptions(target);
     }
     youtubePlayer = new YT.Player(frame, {
       events: {
@@ -45,12 +43,24 @@ function replacePlayer(src) {
           disableInitialCaptions(event);
         },
         onApiChange: disableInitialCaptions,
+        onStateChange(event) {
+          if (event.data !== 1 || player !== frame) return;
+          captionsOffUntil = Date.now() + 2500;
+          disableCaptions(event.target);
+        },
       },
     });
   });
 }
 
+function disableCaptions(target) {
+  if (!target?.getOptions?.()?.includes('captions')) return;
+  const track = target.getOption('captions', 'track');
+  if (track && Object.keys(track).length) target.setOption('captions', 'track', {});
+}
+
 setInterval(() => {
+  if (Date.now() < captionsOffUntil) disableCaptions(readyPlayer);
   if (readyPlayer?.getPlayerState() === 1 && readyPlayer.getCurrentTime() >= activeEnd) {
     readyPlayer.pauseVideo();
   }
@@ -96,6 +106,7 @@ function selectIssue(item, issue, end) {
   selection.textContent = issue.title;
   original.href = 'https://www.youtube.com/watch?v=' + episode.videoId + '&t=' + issue.start + 's';
   activeEnd = end;
+  captionsOffUntil = Date.now() + 2500;
   if (readyPlayer?.getVideoData()?.video_id === episode.videoId) {
     readyPlayer.seekTo(issue.start, true);
     readyPlayer.playVideo();
