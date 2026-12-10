@@ -19,12 +19,17 @@ button:focus-visible,a:focus-visible{outline:2px solid #234da0;outline-offset:2p
 #selection{margin:0 0 8px;font-weight:600}a{color:#234da0}
 #dates{display:flex;align-items:center;gap:8px;white-space:nowrap}
 #dates select{font:inherit;color:inherit;background:#fff;border:1px solid #ccd2df;border-radius:6px;padding:7px;min-width:0}
+#dates > button{display:none}
 nav{grid-column:1/-1;position:static}
 main{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @media(max-width:610px){
-  main{display:block}
-  aside{position:sticky;top:0;z-index:2;margin:12px 0 16px;padding:6px 0;background:#f6f7fb}
+  body{box-sizing:border-box;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;margin:0 auto;padding:10px 16px 0}
+  h1{font-size:1.3rem;margin:0 0 8px}
+  main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);flex:1;min-height:0;gap:8px;align-items:stretch}
+  aside{position:static;min-width:0}
+  iframe{width:min(100%,64vh);width:min(100%,64dvh);margin-inline:auto}
+  main > section{min-height:0;overflow:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;padding:8px 0 12px;border-top:1px solid #ccd2df}
   #selection{margin:0 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   aside p:last-child{margin:4px 0 0;font-size:.85rem}
 }
@@ -41,7 +46,7 @@ main{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
   </aside>
   <section aria-labelledby="episode-title"><h2 id="episode-title"></h2><div id="issues"></div></section>
 </main>
-<script src="./player.js" defer></script>
+<script src="./player.js?v=mobile-layout-2" defer></script>
 </body>
 </html>
 
