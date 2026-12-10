@@ -1,11 +1,44 @@
 const dates = document.querySelector('#dates');
 const issues = document.querySelector('#issues');
 const heading = document.querySelector('#episode-title');
-const player = document.querySelector('iframe');
+let player = document.querySelector('iframe');
+let youtubePlayer;
 const original = document.querySelector('#original');
 const selection = document.querySelector('#selection');
 let episode;
 let expanded;
+
+const youtubeAPI = new Promise(resolve => {
+  window.onYouTubeIframeAPIReady = () => resolve(window.YT);
+  const script = document.createElement('script');
+  script.src = 'https://www.youtube.com/iframe_api';
+  document.head.append(script);
+});
+
+function replacePlayer(src) {
+  const frame = player.cloneNode(false);
+  frame.removeAttribute('src');
+  if (src) frame.src = src;
+  player.replaceWith(frame);
+  player = frame;
+  youtubePlayer?.destroy();
+  youtubePlayer = undefined;
+  if (!src) return;
+
+  youtubeAPI.then(YT => {
+    if (player !== frame) return;
+    let captionsDisabled = false;
+    function disableInitialCaptions({ target }) {
+      if (captionsDisabled || !target.getOptions?.().includes('captions')) return;
+      captionsDisabled = true;
+      if (typeof target.unloadModule === 'function') target.unloadModule('captions');
+      else target.setOption('captions', 'track', {});
+    }
+    youtubePlayer = new YT.Player(frame, {
+      events: { onReady: disableInitialCaptions, onApiChange: disableInitialCaptions },
+    });
+  });
+}
 
 function formatTime(seconds) {
   const parts = new Date(seconds * 1000).toISOString().slice(11, 19);
@@ -36,6 +69,9 @@ function selectIssue(item, issue, end) {
 
   const params = new URLSearchParams({
     autoplay: '1',
+    cc_load_policy: '0',
+    enablejsapi: '1',
+    origin: location.origin,
     controls: '0',
     rel: '0',
     playsinline: '1',
@@ -44,13 +80,13 @@ function selectIssue(item, issue, end) {
   });
   selection.textContent = issue.title;
   original.href = 'https://www.youtube.com/watch?v=' + episode.videoId + '&t=' + issue.start + 's';
-  player.src = 'https://www.youtube.com/embed/' + episode.videoId + '?' + params;
+  replacePlayer('https://www.youtube.com/embed/' + episode.videoId + '?' + params);
 }
 
 function showEpisode(next, dateButton) {
   episode = next;
   expanded = undefined;
-  player.removeAttribute('src');
+  replacePlayer();
   original.href = 'https://www.youtube.com/watch?v=' + episode.videoId;
   original.hidden = false;
   selection.textContent = '재생할 이슈를 선택하세요.';
